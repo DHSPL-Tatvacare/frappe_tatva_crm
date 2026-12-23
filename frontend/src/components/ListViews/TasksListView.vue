@@ -66,7 +66,13 @@
           <div v-else-if="column.key === 'priority'">
             <TaskPriorityIcon :priority="item" />
           </div>
-          <div v-else-if="column.key === 'assigned_to'">
+          <!-- TATVA: any User link wears the assignee's avatar, read off the column's Link target. -->
+          <div
+            v-else-if="
+              column.key === 'assigned_to' ||
+              (column.type === 'Link' && column.options === 'User')
+            "
+          >
             <Avatar
               v-if="item.full_name"
               class="flex items-center"

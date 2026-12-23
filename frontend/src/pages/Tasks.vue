@@ -45,7 +45,8 @@
         <div v-else-if="titleField === 'priority'">
           <TaskPriorityIcon :priority="getRow(itemName, titleField).label" />
         </div>
-        <div v-else-if="titleField === 'assigned_to'">
+        <!-- TATVA: any User link wears the assignee's avatar. -->
+        <div v-else-if="isUserCardField(titleField)">
           <Avatar
             v-if="getRow(itemName, titleField).full_name"
             class="flex items-center"
@@ -77,7 +78,8 @@
         <div v-else-if="fieldName === 'priority'">
           <TaskPriorityIcon :priority="getRow(itemName, fieldName).label" />
         </div>
-        <div v-else-if="fieldName === 'assigned_to'">
+        <!-- TATVA: any User link wears the assignee's avatar. -->
+        <div v-else-if="isUserCardField(fieldName)">
           <Avatar
             v-if="getRow(itemName, fieldName).full_name"
             class="flex items-center"
@@ -247,6 +249,11 @@ function getRow(name, field) {
 const cardField = (fieldName) =>
   tasks.value?.data?.fields?.find((f) => f.fieldname === fieldName)
 
+// TATVA: a card field that is a Link to User reads as a person, as its list column does.
+const isUserCardField = (fieldName) =>
+  fieldName === 'assigned_to' ||
+  (cardField(fieldName)?.fieldtype === 'Link' && cardField(fieldName)?.options === 'User')
+
 const cardBadge = (fieldName, itemName) =>
   derivedBadge(cardField(fieldName), getRow(itemName, fieldName).label)
 
@@ -350,9 +357,9 @@ function parseRows(rows, columns = []) {
     tasks.value?.data.rows.forEach((row) => {
       _rows[row] = task[row]
 
-      let fieldType = columns?.find((col) => (col[key] || col.value) == row)?.[
-        type
-      ]
+      // TATVA: the column itself, so its Link target can say a User link reads as a person below.
+      let column = columns?.find((col) => (col[key] || col.value) == row)
+      let fieldType = column?.[type]
 
       if (
         fieldType &&
@@ -374,10 +381,11 @@ function parseRows(rows, columns = []) {
         _rows[row] = getFormattedPercent(row, task)
       }
 
-      if (row == 'assigned_to') {
+      // TATVA: every User link (Created By, Last Updated By) reads as assigned_to always has.
+      if (row == 'assigned_to' || (fieldType == 'Link' && column?.options == 'User')) {
         _rows[row] = {
-          label: task.assigned_to && getUser(task.assigned_to).full_name,
-          ...(task.assigned_to && getUser(task.assigned_to)),
+          label: task[row] && getUser(task[row]).full_name,
+          ...(task[row] && getUser(task[row])),
         }
       }
     })
